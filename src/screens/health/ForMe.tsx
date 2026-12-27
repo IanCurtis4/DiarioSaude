@@ -25,14 +25,15 @@ export default function ForMe({ foods, mine, onSection }: { foods: Food[]; mine:
     const seen = new Set<string>();
     const out: string[] = [];
     for (const f of ready) {
-      const short = f.name.split(',').slice(0, 2).join('').toLowerCase();
-      const first = short.split(' ')[0];
+      // Nome inteiro: cortar "Leite, de vaca, achocolatado" viraria "leite de vaca", que tem outra indicação.
+      const name = f.name.replaceAll(',', '').toLowerCase();
+      const first = name.split(' ')[0];
       if (seen.has(first) || !ruleMatches(rule, f) || evaluateFood(f, mine).effect !== effect) continue;
       seen.add(first);
-      out.push(short);
+      out.push(name);
       if (out.length === 5) break;
     }
-    return out.join(', ');
+    return out.join('; ');
   };
 
   return (
