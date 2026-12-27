@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Condition, DailyCheck, Entry, Goal, Guideline, Photo, Setting } from '../types';
+import type { Condition, DailyCheck, Entry, Food, Goal, Guideline, HealthCondition, Photo, RawImport, Setting } from '../types';
 
 /**
  * Banco local (IndexedDB via Dexie). Nada sai do dispositivo.
@@ -9,6 +9,9 @@ import type { Condition, DailyCheck, Entry, Goal, Guideline, Photo, Setting } fr
  *  - photos: blobs (imagem + miniatura) ligados ao registro e ao dia.
  *  - conditions / checks: condições monitoradas e o check diário de cada uma.
  *  - guidelines: base de referências de hábitos saudáveis usada nas orientações.
+ *  - foods: catálogo de alimentos (base TACO gerada pelo ETL + os da pessoa + os consultados on-line).
+ *  - healthConditions: catálogo de condições de saúde, com indicações e contraindicações.
+ *  - rawImports: resposta original das APIs, para refazer a transformação sem baixar de novo (ELT).
  */
 export class HealthDB extends Dexie {
   entries!: EntityTable<Entry, 'id'>;
@@ -18,6 +21,9 @@ export class HealthDB extends Dexie {
   conditions!: EntityTable<Condition, 'id'>;
   checks!: EntityTable<DailyCheck, 'id'>;
   guidelines!: EntityTable<Guideline, 'id'>;
+  foods!: EntityTable<Food, 'id'>;
+  healthConditions!: EntityTable<HealthCondition, 'id'>;
+  rawImports!: EntityTable<RawImport, 'id'>;
 
   constructor(name = 'saude') {
     super(name);
@@ -35,6 +41,12 @@ export class HealthDB extends Dexie {
     // v3: referências de hábitos saudáveis (orientações quando um registro foge delas).
     this.version(3).stores({
       guidelines: 'id, category, origin, active, createdAt',
+    });
+    // v4: catálogo de alimentos, catálogo de condições de saúde e dados brutos de APIs.
+    this.version(4).stores({
+      foods: 'id, key, group, origin, barcode',
+      healthConditions: 'id, key, origin',
+      rawImports: 'id, source, fetchedAt',
     });
   }
 }
@@ -74,14 +86,20 @@ export async function storageEstimate() {
 
 /** Exporta tudo (sem fotos) em JSON para backup manual. */
 export async function exportJSON(): Promise<Blob> {
-  const [entries, goals, conditions, checks, guidelines] = await Promise.all([
+  const [entries, goals, conditions, checks, guidelines, allFoods, healthConditions, perfil, plano] = await Promise.all([
     db.entries.toArray(),
     db.goals.toArray(),
     db.conditions.toArray(),
     db.checks.toArray(),
     db.guidelines.toArray(),
+    db.foods.toArray(),
+    db.healthConditions.toArray(),
+    db.settings.get('perfil'),
+    db.settings.get('plano'),
   ]);
-  return new Blob([JSON.stringify({ version: 3, exportedAt: new Date().toISOString(), entries, goals, conditions, checks, guidelines }, null, 2)], {
+  // A base que vem com o app não precisa de backup: só o que a pessoa criou, consultou ou mudou.
+  const foods = allFoods.filter((f) => f.origin !== 'base' || f.edited || f.hidden);
+  return new Blob([JSON.stringify({ version: 4, exportedAt: new Date().toISOString(), entries, goals, conditions, checks, guidelines, foods, healthConditions, perfil: perfil?.value, plano: plano?.value }, null, 2)], {
     type: 'application/json',
   });
 }

@@ -4,6 +4,7 @@ import DataLocation from '../components/DataLocation';
 import Footer from '../components/Footer';
 import { STT_MODEL, hasWebGPU } from '../ai/models';
 import { requestPersistentStorage, setSetting, storageEstimate } from '../db/db';
+import { weakForVoice } from '../resources/resources';
 import type { ModelsState } from '../useModels';
 
 const mb = (b: number) => `${Math.round(b / 1024 / 1024)} MB`;
@@ -16,10 +17,15 @@ export default function Setup({ models }: { models: ModelsState }) {
   const [webgpu, setWebgpu] = useState<boolean>();
   const [step, setStep] = useState<'inicio' | 'baixando' | 'erro'>('inicio');
   const [quota, setQuota] = useState<string>();
+  const [weak, setWeak] = useState(false);
 
   useEffect(() => {
     hasWebGPU().then(setWebgpu);
-    storageEstimate().then((e) => e.quota && setQuota(mb(e.quota - e.usage)));
+    storageEstimate().then((e) => {
+      if (e.quota) setQuota(mb(e.quota - e.usage));
+      const memoryGB = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+      setWeak(weakForVoice({ memoryGB, freeMB: e.quota ? (e.quota - e.usage) / 1024 / 1024 : undefined }));
+    });
   }, []);
 
   async function start() {
@@ -73,10 +79,15 @@ export default function Setup({ models }: { models: ModelsState }) {
             Download único de ~{STT_MODEL.sizeMB} MB{quota ? ` · espaço livre para o app: ${quota}` : ''}. Prefira Wi-Fi. Depois funciona sem internet
             {webgpu ? ' e usa a placa de vídeo para ser mais rápido' : ''}.
           </p>
-          <button className="primary block" onClick={start}>
+          {weak && (
+            <p className="alert-box">
+              Este aparelho tem pouca memória ou pouco espaço, e a voz pode travar. Sugiro começar só com digitação: dá para ligar a voz depois, em Saúde &gt; Recursos.
+            </p>
+          )}
+          <button className={weak ? 'link block' : 'primary block'} onClick={start}>
             Baixar e começar
           </button>
-          <button className="link block" onClick={skip}>
+          <button className={weak ? 'primary block' : 'link block'} onClick={skip}>
             Agora não (usar só digitação)
           </button>
         </>

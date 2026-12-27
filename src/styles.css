@@ -171,3 +171,51 @@ textarea { font: inherit; color: inherit; background: var(--bg); border: 1px sol
 .site-footer a { color: var(--primary); font-weight: 600; }
 .site-footer p { margin: 0 0 8px; }
 .site-footer .license-badge { display: inline-block; line-height: 0; }
+
+/* Aba Saúde */
+h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 -12px 14px; padding: 2px 12px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: 1 0 auto; padding: 10px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); white-space: nowrap; font-size: 0.82rem; }
+.tabs button.on { background: var(--primary-soft); border-color: var(--primary); font-weight: 700; }
+.small-tabs { margin: 0 0 8px; padding: 2px; }
+.small-tabs button { flex: 1; padding: 8px 6px; font-size: 0.82rem; }
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items: end; }
+.grid2 > * { min-width: 0; }
+.compact { width: auto; max-width: 60%; padding: 8px; }
+.food-list { list-style: none; padding: 4px 16px; }
+.food-list li + li { border-top: 1px solid var(--border); }
+.food-list li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 12px 0; }
+.verdict, .state { flex-shrink: 0; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--primary-soft); }
+.verdict.evitar { background: color-mix(in srgb, var(--danger) 20%, transparent); }
+.verdict.moderar, .state.limitado { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.state.desativado { background: var(--border); }
+.back { padding-left: 0; }
+.why { background: var(--primary-soft); border-radius: 12px; padding: 2px 14px 10px; }
+.nutrients { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.nutrients th { text-align: left; font-weight: 400; }
+.nutrients td { text-align: right; font-variant-numeric: tabular-nums; }
+.nutrients th, .nutrients td { padding: 8px 0; border-top: 1px solid var(--border); }
+.text-entry.flat { margin-bottom: 8px; }
+.alert-box { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 12px; padding: 10px 14px; line-height: 1.45; }
+.effect-evitar h2 { color: var(--danger); }
+.effect-preferir h2 { color: var(--primary); }
+.habit-block + .habit-block { border-top: 1px solid var(--border); margin-top: 16px; }
+.sub { font-weight: 700; margin: 8px 0 4px; }
+.switch.big { font-size: 0.95rem; color: var(--text); }
+.switch.big input { width: 22px; height: 22px; accent-color: var(--primary); }
+.form label.switch, .form label.option { flex-direction: row; align-items: center; font-weight: 400; }
+.form label.option { margin: 0; }
+.form .rule { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+details > summary.link { cursor: pointer; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+.stats dt { color: var(--muted); font-size: 0.82rem; }
+.stats dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.meal + .meal { border-top: 1px solid var(--border); }
+.timeline { list-style: none; padding: 0; margin: 0; }
+.timeline li { display: flex; gap: 14px; padding: 8px 0; }
+.timeline time { font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; min-width: 48px; }
+.timeline p { margin: 2px 0 0; color: var(--muted); }
+.bottom-nav button { min-width: 0; }
+@media (max-width: 380px) { .bottom-nav button { font-size: 0.66rem; } }

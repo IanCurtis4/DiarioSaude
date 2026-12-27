@@ -1,11 +1,12 @@
 // Barra de navegação inferior (abas do app). Para criar uma aba nova, some o id em Tab,
 // um item em TABS (rótulo + desenho SVG do ícone) e a tela correspondente em App.tsx.
-export type Tab = 'hoje' | 'historico' | 'insights' | 'objetivos' | 'guia';
+export type Tab = 'hoje' | 'historico' | 'insights' | 'saude' | 'objetivos' | 'guia';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'hoje', label: 'Hoje', icon: 'M12 3v18M3 12h18' },
   { id: 'historico', label: 'Histórico', icon: 'M4 6h16M4 12h16M4 18h10' },
   { id: 'insights', label: 'Insights', icon: 'M4 18l5-6 4 3 7-9' },
+  { id: 'saude', label: 'Saúde', icon: 'M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10z' },
   { id: 'objetivos', label: 'Objetivos', icon: 'M12 3a9 9 0 1 0 .01 0M12 8a4 4 0 1 0 .01 0' },
   { id: 'guia', label: 'Guia', icon: 'M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM9 9h6M9 13h6' },
 ];

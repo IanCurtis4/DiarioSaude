@@ -7,7 +7,7 @@ Aplicativo que acompanha os registros diários da pessoa para manter seus objeti
 **Abrir o app:** https://meusestudos.github.io/DiarioSaude/
 
 > [!IMPORTANT]
-> **🔒 Onde os dados cadastrados são salvos:** só no navegador do aparelho onde você usa o app, num banco **IndexedDB** chamado `saude`. **Não existe servidor nem nuvem:** nada é enviado para a internet, e o áudio nunca é gravado. Outro navegador ou outro celular não enxerga os mesmos dados, e limpar os dados do site, desinstalar o app ou usar aba anônima apaga tudo. Faça backup pelo botão de exportar na aba Histórico. Detalhes em [Onde ficam os seus dados](#onde-ficam-os-seus-dados).
+> **🔒 Onde os dados cadastrados são salvos:** só no navegador do aparelho onde você usa o app, num banco **IndexedDB** chamado `saude`. **Não existe servidor nem nuvem:** seus registros nunca são enviados para a internet, e o áudio nunca é gravado. A consulta de produtos por código de barras vem desligada; se você ligar, só o número do código é enviado. Outro navegador ou outro celular não enxerga os mesmos dados, e limpar os dados do site, desinstalar o app ou usar aba anônima apaga tudo. Faça backup pelo botão de exportar na aba Histórico. Detalhes em [Onde ficam os seus dados](#onde-ficam-os-seus-dados).
 >
 > O app mostra esse mesmo aviso na tela inicial (configuração e aba Hoje).
 
@@ -30,6 +30,7 @@ Aplicativo que acompanha os registros diários da pessoa para manter seus objeti
 Documentos de apoio:
 
 - Voz sem toque e check diário: [docs/VOZ-E-CHECK-DIARIO.md](docs/VOZ-E-CHECK-DIARIO.md)
+- Alimentos, condições de saúde, plano e modo híbrido: [docs/ALIMENTOS-E-SAUDE.md](docs/ALIMENTOS-E-SAUDE.md)
 - Orientações de hábitos e aba Guia: [docs/ORIENTACOES.md](docs/ORIENTACOES.md)
 - Análise técnica original da Fase 1 (histórico; parte dela foi substituída): [docs/ARQUITETURA.md](docs/ARQUITETURA.md)
 
@@ -41,6 +42,7 @@ Documentos de apoio:
 | **Hoje** | Aviso de onde os dados ficam, faixa da escuta automática, orientações do dia, lembretes, check diário das condições, campo de texto com foto e os registros de hoje. | `src/screens/Today.tsx` |
 | **Histórico** | Registros agrupados por dia e botão de exportar o backup em JSON. | `src/screens/History.tsx` |
 | **Insights** | Possíveis gatilhos de sintomas, análise de cada condição do check diário e andamento dos objetivos. | `src/screens/Insights.tsx` |
+| **Saúde** | Indicações e contraindicações conforme as condições marcadas, catálogo de 597 alimentos e de condições (criar, editar, apagar), plano para emagrecer e recursos ligados no aparelho. | `src/screens/Health.tsx` e `src/screens/health/` |
 | **Objetivos** | Objetivos (perder peso, ganhar massa, dormir melhor, reduzir um sintoma, mais atividade, beber água, livre), condições monitoradas e "Minhas medidas". | `src/screens/Goals.tsx` |
 | **Guia** | Base de referências de hábitos que alimenta as orientações: ligar/desligar, criar, editar, importar e exportar. | `src/screens/Guide.tsx` |
 
@@ -56,6 +58,7 @@ Requisito: **Node.js 22** (a mesma versão usada no GitHub Actions).
 npm install
 npm run dev        # servidor de desenvolvimento em http://localhost:5173
 npm test           # testes unitários (extração, detector de fala, checks, correlações, orientações, captura)
+npm run etl        # refaz a base de alimentos (src/data/foods.json) a partir de data/
 npm run typecheck  # só checa os tipos do TypeScript
 npm run build      # checa os tipos e gera dist/ com o Service Worker
 npm run preview    # serve o dist/ (o Service Worker e o modo offline só funcionam no build)
@@ -88,6 +91,8 @@ microfone ─► src/audio/handsfree.ts (escuta contínua, 16 kHz mono)
 
 ```
 .github/workflows/  ci.yml (testes e build em cada PR), deploy.yml (publica no GitHub Pages a cada push na main)
+data/               dados brutos do ETL (TACO, medidas do IBGE) e a planilha de alimentos próprios
+scripts/etl/        extrai, transforma, valida e grava a base de alimentos
 docs/               documentação de apoio; docs/assets/thumbnail.html é a fonte da imagem de compartilhamento
 assets/selos/       selo da licença (usado no README e no rodapé do app)
 public/             arquivos copiados como estão: thumbnail.png e icons/ (SVG e PNG do app instalado)
@@ -106,7 +111,12 @@ src/
   db/         db.ts (Dexie, tabelas e backup), entries.ts (registros e fotos), checks.ts (condições e check diário), guidelines.ts (referências)
   analysis/   correlations.ts (gatilhos e análise por condição), conditions.ts (sugestões e detecção na fala), adherence.ts (lembretes), goals.ts (avaliação de objetivos)
   guidance/   engine.ts (motor de orientações), seed.ts (referências de base), importer.ts (importar/exportar texto e JSON)
-  screens/    Setup, Today, History, Insights, Goals, Guide
+  foods/      classify.ts (características), transform.ts (ETL), describe.ts (textos e busca), online.ts (consulta por código de barras)
+  health/     seed.ts (condições, regras e fontes), engine.ts (cruza alimentos e condições)
+  plan/       plan.ts (calorias, atividade, rotina), menu.ts (cardápio)
+  resources/  o que o aparelho permite ligar, por quê e como resolver
+  data/       foods.json, gerado por npm run etl (não editar à mão)
+  screens/    Setup, Today, History, Insights, Health, Goals, Guide
   components/ BottomNav, DataLocation, Footer, EntryCard, ProgressBar, ListeningBar, DailyChecks, Nudges, Guidance, ProfileForm
 ```
 
@@ -114,7 +124,7 @@ Os testes ficam ao lado do código, com o final `.test.ts`.
 
 ## Onde ficam os seus dados
 
-Todos os registros do dia a dia ficam **só no navegador do aparelho onde você usa o app**, num banco **IndexedDB** chamado `saude` (criado com a biblioteca Dexie em [`src/db/db.ts`](src/db/db.ts)). Não existe servidor nem nuvem: nada é enviado para a internet.
+Todos os registros do dia a dia ficam **só no navegador do aparelho onde você usa o app**, num banco **IndexedDB** chamado `saude` (criado com a biblioteca Dexie em [`src/db/db.ts`](src/db/db.ts)). Não existe servidor nem nuvem: seus registros não são enviados para a internet.
 
 | Tabela (IndexedDB `saude`) | O que guarda | Código |
 | --- | --- | --- |
@@ -124,7 +134,10 @@ Todos os registros do dia a dia ficam **só no navegador do aparelho onde você 
 | `conditions` | Condições acompanhadas no check diário (ex.: herpes, candidíase) | `src/db/checks.ts` |
 | `checks` | Resposta do check diário (teve/não teve), uma por condição por dia | `src/db/checks.ts` |
 | `guidelines` | Referências de hábitos da aba **Guia** (as que vêm com o app e as que você cria ou importa) | `src/db/guidelines.ts` |
-| `settings` | Preferências: `setupDone`, `voiceEnabled`, `sttDevice`, `nudgesDismissed`, `guidanceDismissed`, `guidelinesSeedVersion`, e `perfil` (suas medidas: idade, altura, peso, % de gordura, cintura, quadril) | `src/db/db.ts`, `src/components/ProfileForm.tsx` |
+| `foods` | Catálogo de alimentos: base do app, os criados ou editados por você e os consultados por código de barras | `src/db/foods.ts` |
+| `healthConditions` | Catálogo de condições de saúde, com as que você marcou | `src/db/conditions.ts` |
+| `rawImports` | Resposta original dos produtos consultados na internet | `src/foods/online.ts` |
+| `settings` | Preferências: `setupDone`, `voiceEnabled`, `sttDevice`, `nudgesDismissed`, `guidanceDismissed`, `guidelinesSeedVersion`, `foodsVersion`, `conditionsVersion`, `onlineFoods`, `recursosVistos`, `plano` (respostas do plano para emagrecer) e `perfil` (suas medidas: idade, altura, peso, % de gordura, cintura, quadril) | `src/db/db.ts`, `src/components/ProfileForm.tsx` |
 
 Outros lugares no navegador:
 
@@ -134,7 +147,7 @@ Outros lugares no navegador:
 
 **Como ver os dados:** no Chrome/Edge do computador, abra o app, aperte F12 → aba *Application* (Aplicativo) → *IndexedDB* → `saude`. No Firefox: F12 → *Armazenamento* → *IndexedDB*.
 
-**Backup:** na aba **Histórico**, o botão de exportar baixa um JSON com registros, objetivos, condições, checks e referências (sem as fotos). Na aba **Guia**, dá para exportar só as referências em JSON ou em texto.
+**Backup:** na aba **Histórico**, o botão de exportar baixa um JSON com registros, objetivos, condições, checks, referências, medidas, plano, condições de saúde e os alimentos que você criou ou mudou (sem as fotos). Na aba **Guia**, dá para exportar só as referências em JSON ou em texto.
 
 **Cuidados:** os dados ficam presos àquele navegador naquele aparelho. Limpar os dados do site, desinstalar o PWA ou usar aba anônima apaga tudo; outro navegador ou outro celular não enxerga os mesmos registros. O app pede ao navegador armazenamento persistente (`navigator.storage.persist()`) para reduzir o risco de limpeza automática, mas faça backups de vez em quando.
 
@@ -151,6 +164,8 @@ Depois de qualquer mudança, rode `npm test` e `npm run build`. Se os dois passa
 | Ignorar uma frase que o Whisper "inventa" no silêncio | Lista `HALLUCINATIONS` em `src/voice/capture.ts`. |
 | Sugerir uma condição nova no check diário | `CONDITION_PRESETS` em `src/analysis/conditions.ts` (nome + formas de falar, sem acento). |
 | Mudar as referências que vêm com o app (aba Guia) | `SEED_GUIDELINES` em `src/guidance/seed.ts`, e **aumente `SEED_VERSION`** para o app reescrever as referências de base em quem já usa. As criadas ou importadas pela pessoa não são tocadas. Formato de importação em `src/guidance/importer.ts` e em [docs/ORIENTACOES.md](docs/ORIENTACOES.md). |
+| Somar alimentos à base do app | Linhas em `data/fontes/alimentos-proprios.csv` (a fonte é obrigatória), depois `npm run etl` e **aumente `FOODS_VERSION`** em `src/db/foods.ts`. |
+| Mudar as condições que vêm com o app | `src/health/seed.ts` (sempre com a fonte) e **aumente `CONDITIONS_VERSION`** em `src/db/conditions.ts`. |
 | Ajustar a sensibilidade das correlações | Valores padrão em `findTriggers` (`windowDays`, `minEpisodes`, `minHits`, `minLift`) em `src/analysis/correlations.ts`. |
 | Ajustar o detector de fala (ambiente barulhento, cortes) | Opções no topo de `src/audio/vad.ts` (cada uma está comentada). |
 | Trocar o modelo de voz | `STT_MODEL` em `src/ai/models.ts` (precisa ser um modelo Whisper em ONNX do Hugging Face). |
@@ -180,7 +195,7 @@ A imagem `public/thumbnail.png` (1280×640, PNG) aparece no topo deste README, a
 
 ## Privacidade
 
-Nenhum dado de saúde nem áudio sai do aparelho; o áudio nem é gravado. A escuta só acontece com o app aberto na tela e pode ser pausada a qualquer momento. A internet só é usada uma vez, para baixar o app e o modelo de voz. As correlações e orientações são observações e conteúdo educativo a partir dos seus registros e das suas referências, não diagnóstico; o app não substitui orientação médica.
+Nenhum dado de saúde nem áudio sai do aparelho; o áudio nem é gravado. A escuta só acontece com o app aberto na tela e pode ser pausada a qualquer momento. A internet só é usada para baixar o app e o modelo de voz e, se você ligar, para consultar produtos por código de barras no Open Food Facts, que recebe apenas o número. As correlações e orientações são observações e conteúdo educativo a partir dos seus registros e das suas referências, não diagnóstico; o app não substitui orientação médica.
 
 ## Licença
 
@@ -194,6 +209,8 @@ Este projeto está licenciado sob a Creative Commons Attribution-NonCommercial-S
 - 🔄 **Compartilha igual:** modificações devem ser distribuídas sob esta mesma licença.
 
 Consulte o arquivo [LICENSE](./LICENSE.md) ou o [texto oficial da licença](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode).
+
+Dados de alimentos: TACO, 4ª ed. (NEPA/UNICAMP, 2011) e medidas caseiras da POF 2008-2009 (IBGE), usados com citação da fonte (detalhes em [data/raw/FONTES.md](data/raw/FONTES.md)). Produtos consultados na internet: Open Food Facts, licença ODbL.
 
 As bibliotecas e o modelo Whisper usados pelo app seguem as suas próprias licenças.
 

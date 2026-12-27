@@ -1,4 +1,5 @@
-import { db, dayKey, uid } from './db';
+import { db, dayKey, storageEstimate, uid } from './db';
+import { LOW_SPACE_MB } from '../resources/limits';
 import type { Entry, EntrySource, Extraction, Photo } from '../types';
 import { toFactors } from '../ai/extract';
 
@@ -45,7 +46,10 @@ export function entriesSince(days: number) {
 
 /** Redimensiona e comprime a foto antes de guardar (economiza muito espaço). */
 export async function savePhoto(file: Blob, kind: Photo['kind']): Promise<Photo> {
-  const [blob, thumb] = await Promise.all([resize(file, 1280, 0.82), resize(file, 240, 0.7)]);
+  // Pouco espaço no aparelho: guarda a foto menor (aparece em Saúde > Recursos).
+  const { usage, quota } = await storageEstimate().catch(() => ({ usage: 0, quota: 0 }));
+  const low = quota > 0 && (quota - usage) / 1024 / 1024 < LOW_SPACE_MB;
+  const [blob, thumb] = await Promise.all([low ? resize(file, 800, 0.7) : resize(file, 1280, 0.82), resize(file, 240, 0.7)]);
   const photo: Photo = { id: uid(), createdAt: Date.now(), day: dayKey(), kind, blob, thumb };
   await db.photos.add(photo);
   return photo;
