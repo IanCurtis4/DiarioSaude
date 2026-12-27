@@ -4,16 +4,26 @@ import type { Condition, DailyCheck } from '../types';
 
 export const checkId = (conditionId: string, day: string) => `${conditionId}|${day}`;
 
-export async function addCondition(label: string): Promise<Condition> {
-  const base = conditionFromLabel(label);
+export async function addCondition(label: string, from?: Pick<Condition, 'key' | 'aliases'>): Promise<Condition> {
+  const base = from ? { label, key: from.key, aliases: from.aliases } : conditionFromLabel(label);
   const existing = await db.conditions.where('key').equals(base.key).first();
   if (existing) {
     if (!existing.active) await db.conditions.update(existing.id, { active: true });
+    await markInCatalog(base.key);
     return { ...existing, active: true };
   }
   const c: Condition = { id: uid(), ...base, createdAt: Date.now(), active: true };
   await db.conditions.add(c);
+  await markInCatalog(base.key);
   return c;
+}
+
+/** Passar a monitorar uma condição também a marca no catálogo, para as indicações de alimentação valerem. */
+async function markInCatalog(key: string) {
+  await db.healthConditions.where('key').equals(key).modify((c) => {
+    c.mine = true;
+    c.hidden = false;
+  });
 }
 
 /** Para de pedir o check, mas mantém o histórico (dá para retomar). */

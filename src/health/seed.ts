@@ -1,0 +1,220 @@
+import type { HealthCondition } from '../types';
+
+/**
+ * Catálogo inicial de condições. Cada indicação traz a fonte e a força da evidência:
+ *  - 'boa': diretriz ou entidade médica recomenda;
+ *  - 'limitada': há estudos fracos, conflitantes ou só opinião de especialistas;
+ *  - 'geral': vale para uma alimentação saudável, não trata a condição.
+ * Conteúdo educativo. Ao mudar algo aqui, aumente CONDITIONS_VERSION em src/db/conditions.ts.
+ * As condições que a pessoa editou ou criou nunca são sobrescritas.
+ */
+
+export type ConditionSeed = Omit<HealthCondition, 'mine' | 'origin' | 'createdAt' | 'updatedAt'>;
+
+const S = {
+  guia: { label: 'Guia Alimentar para a População Brasileira (Ministério da Saúde, 2014)' },
+  sbd: { label: 'Diretriz SBD: terapia nutricional no pré-diabetes e DM2', url: 'https://diretriz.diabetes.org.br/terapia-nutricional-no-pre-diabetes-e-no-diabetes-mellitus-tipo-2/' },
+  niddkDm: { label: 'NIDDK: vida saudável com diabetes', url: 'https://www.niddk.nih.gov/health-information/diabetes/overview/healthy-living-with-diabetes' },
+  nhsHerpes: { label: 'NHS: herpes labial', url: 'https://www.nhs.uk/conditions/cold-sores/' },
+  cochraneHerpes: { label: 'Cochrane: prevenção do herpes labial', url: 'https://www.cochrane.org/CD010095/SKIN_measures-preventing-cold-sores' },
+  lisina: { label: 'Revisão: lisina na prevenção do herpes simples (2017)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6419779' },
+  cdcCandida: { label: 'CDC: candidíase vulvovaginal', url: 'https://www.cdc.gov/std/treatment-guidelines/candidiasis.htm' },
+  dgggCandida: { label: 'Diretriz alemã/austríaca/suíça: candidíase vulvovaginal', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8046514' },
+  nhsCandida: { label: 'NHS 111 Wales: candidíase', url: 'https://111.wales.nhs.uk/thrushinmenandwomen/' },
+  npf: { label: 'National Psoriasis Foundation: dieta na psoríase (JAMA Dermatology, 2018)', url: 'https://touroscholar.touro.edu/nymc_fac_pubs/1092' },
+  aad: { label: 'Academia Americana de Dermatologia: gatilhos da psoríase', url: 'https://www.aad.org/public/diseases/psoriasis/triggers/flares' },
+  nhsPso: { label: 'NHS: psoríase', url: 'https://www.nhs.uk/conditions/psoriasis/' },
+  has: { label: 'Diretriz Brasileira de Hipertensão 2025 (resumo Nutritotal)', url: 'https://nutritotal.com.br/pro/material/diretriz-brasileira-de-hipertensao-arterial-2025/' },
+  hasLeigo: { label: 'Diretriz Brasileira de Hipertensão 2025: material para o público (SBN)', url: 'https://sbn.org.br/conteudos/Diretriz-Brasileira-Hipertensao-Arterial/Diretriz-Brasileira-Hipertensao-2025_MaterialPublicoLeigo.pdf' },
+  dislip: { label: 'Diretriz Brasileira de Dislipidemias 2025 (resumo Nutritotal)', url: 'https://nutritotal.com.br/pro/material/diretriz-brasileira-de-dislipidemias-e-prevencao-da-aterosclerose-2025/' },
+  gerd: { label: 'NIDDK: alimentação no refluxo', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/acid-reflux-ger-gerd-adults/eating-diet-nutrition' },
+  consti: { label: 'NIDDK: alimentação na prisão de ventre', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/constipation/eating-diet-nutrition' },
+  lactose: { label: 'NIDDK: alimentação na intolerância à lactose', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/lactose-intolerance/eating-diet-nutrition' },
+  celiaca: { label: 'Ministério da Saúde: doença celíaca', url: 'https://www.gov.br/saude/pt-br/composicao/saps/nutrisus/doencas-celiacas' },
+  celiacaNiddk: { label: 'NIDDK: alimentação na doença celíaca', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/eating-diet-nutrition' },
+  gerdSint: { label: 'NIDDK: sinais de alerta no refluxo', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/acid-reflux-ger-gerd-adults/symptoms-causes' },
+  constiSint: { label: 'NIDDK: sinais de alerta na prisão de ventre', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/constipation/symptoms-causes' },
+  samu: { label: 'Ministério da Saúde: quando chamar o SAMU 192', url: 'https://www.gov.br/saude/pt-br/composicao/saes/samu-192' },
+  anvisa: { label: 'Anvisa, IN 75/2020 (limites do rótulo "alto em")', url: 'https://www.normasbrasil.com.br/norma/instrucao-normativa-75-2020_458476.html' },
+};
+
+const REFRI = ['refrigerante', 'refri', 'coca', 'guarana', 'energetico', 'suco de caixinha', 'nectar', 'caldo de cana'];
+const DOCES = ['doce', 'bolo', 'sorvete', 'brigadeiro', 'pudim', 'chocolate', 'biscoito recheado', 'sobremesa'];
+const ALCOOL = ['cerveja', 'vinho', 'cachaca', 'caipirinha', 'whisky', 'vodka', 'drink', 'drinque'];
+const EMBUTIDOS = ['presunto', 'salame', 'mortadela', 'salsicha', 'linguica', 'bacon', 'peito de peru'];
+
+export const SEED_CONDITIONS: ConditionSeed[] = [
+  {
+    id: 'cond-diabetes',
+    label: 'diabetes tipo 2 e pré-diabetes',
+    key: 'diabetes',
+    aliases: ['diabetes', 'diabetico', 'diabetica', 'pre-diabetes', 'pre diabetes', 'glicemia alta', 'acucar alto'],
+    kind: 'continua',
+    description: 'O corpo tem dificuldade para usar o açúcar do sangue. Alimentação, movimento, sono e peso influenciam bastante o controle. Diabetes tipo 1 e gestacional têm orientações próprias.',
+    rules: [
+      { id: 'dm-bebidas', effect: 'evitar', label: 'Bebidas açucaradas', tags: ['bebida-acucarada'], alertTerms: REFRI, why: 'Aumentam a glicose rapidamente e quase não dão saciedade.', advice: 'Troque por água, água com gás, café ou chá sem açúcar.', evidence: 'boa', source: S.sbd.label },
+      { id: 'dm-doces', effect: 'evitar', label: 'Doces e açúcar', tags: ['doce'], alertTerms: DOCES, why: 'São carboidratos de absorção rápida, que a diretriz recomenda restringir.', advice: 'No dia a dia, prefira uma fruta inteira. Se comer doce, que seja pouco e logo após uma refeição com fibras.', evidence: 'boa', source: S.sbd.label },
+      { id: 'dm-refinados', effect: 'moderar', label: 'Pães, massas e cereais refinados', tags: ['refinado', 'tuberculo'], why: 'Viram glicose mais rápido que as versões integrais.', advice: 'Ocupe no máximo um quarto do prato e combine com feijão, salada e proteína. Prefira os integrais.', evidence: 'boa', source: `${S.sbd.label}; ${S.niddkDm.label}`, noAlert: true },
+      { id: 'dm-sucos', effect: 'moderar', label: 'Sucos de fruta', tags: ['suco'], why: 'Concentram o açúcar de várias frutas e perdem fibras.', advice: 'Prefira a fruta inteira.', evidence: 'geral', source: S.guia.label, noAlert: true },
+      { id: 'dm-alcool', effect: 'moderar', label: 'Bebida alcoólica', tags: ['alcool'], alertTerms: ALCOOL, why: 'Com insulina ou alguns remédios para diabetes, o álcool pode causar queda perigosa da glicose.', advice: 'Se beber, limite a quantidade, coma junto e confira a glicose depois.', evidence: 'boa', source: S.niddkDm.label },
+      { id: 'dm-saturada', effect: 'moderar', label: 'Alto em gordura saturada', nutrient: { key: 'saturada', op: '>=', value: 6 }, why: 'A diretriz prioriza gorduras insaturadas no lugar das saturadas.', advice: 'Prefira cortes magros, peixe e azeite em pequena quantidade.', evidence: 'boa', source: `${S.sbd.label}; ${S.anvisa.label}` },
+      { id: 'dm-fibras', effect: 'preferir', label: 'Alimentos com fibras', tags: ['leguminosa', 'verdura', 'integral'], why: 'A meta é de pelo menos 25 g de fibras por dia, que ajudam no controle da glicose.', advice: 'Metade do prato com verduras e legumes, e feijão ou lentilha todos os dias.', evidence: 'boa', source: S.sbd.label },
+      { id: 'dm-proteina', effect: 'preferir', label: 'Proteínas magras', tags: ['peixe', 'ave'], foodTerms: ['ovo de galinha inteiro cozido'], why: 'Ocupam um quarto do prato e dão saciedade.', advice: 'Prefira assado, cozido ou grelhado, sem empanar.', evidence: 'boa', source: S.niddkDm.label },
+    ],
+    habitsDo: ['Fazer pelo menos 150 minutos de atividade moderada por semana, com exercícios de força 2 vezes por semana.', 'Dormir de 7 a 8 horas por noite.', 'Manter horários regulares para comer.', 'Se tem sobrepeso, perder pelo menos 5% do peso já melhora o controle da glicose.', 'Cuidar dos pés e usar calçado confortável para se exercitar.'],
+    habitsAvoid: ['Fumar.', 'Pular ou atrasar refeições se usa insulina ou sulfonilureia: pode baixar demais a glicose.', 'Mudar a dieta ou começar treino intenso sem conversar com quem ajusta seus remédios.'],
+    alert: 'Glicose muito baixa é emergência. Combine com sua equipe de saúde como tratar uma queda, e avise quem convive com você.',
+    sources: [S.sbd, S.niddkDm],
+  },
+  {
+    id: 'cond-herpes',
+    label: 'herpes',
+    key: 'herpes',
+    aliases: ['herpes', 'bolha no labio', 'bolhinha no labio', 'ferida no labio'],
+    kind: 'crises',
+    description: 'O vírus fica no corpo e pode voltar em crises, com bolhas que cicatrizam. Nenhum alimento cura nem impede as crises com certeza: a evidência sobre alimentação é fraca, então o melhor guia são os seus próprios registros.',
+    rules: [
+      { id: 'he-arginina', effect: 'moderar', label: 'Castanhas, amendoim e chocolate', tags: ['oleaginosa', 'chocolate'], why: 'Têm muita arginina. Algumas pessoas percebem crises depois de comer, mas os estudos são fracos.', advice: 'Observe na aba Insights se aparecem antes das suas crises. Sem relação, não precisa cortar.', evidence: 'limitada', source: S.lisina.label, noAlert: true },
+      { id: 'he-acidos', effect: 'moderar', label: 'Ácidos e muito salgados durante a crise', tags: ['acido'], nutrient: { key: 'sodio', op: '>=', value: 600 }, why: 'Podem arder na ferida.', advice: 'Só durante a crise e se incomodar. Fora dela, coma normalmente.', evidence: 'boa', source: S.nhsHerpes.label, noAlert: true },
+      { id: 'he-variada', effect: 'preferir', label: 'Verduras, frutas, feijões e peixes', tags: ['verdura', 'fruta', 'leguminosa', 'peixe'], why: 'Fazem parte de uma alimentação variada. Não tratam o herpes.', advice: 'Varie as cores e os tipos ao longo da semana.', evidence: 'geral', source: S.guia.label },
+    ],
+    habitsDo: ['Usar protetor labial com FPS 15 ou mais ao ar livre: o sol é um gatilho conhecido.', 'Lavar as mãos antes e depois de tocar na ferida.', 'Beber bastante líquido durante a crise.', 'Registrar cada crise no check diário para descobrir seus gatilhos.'],
+    habitsAvoid: ['Tocar ou esfregar a ferida (o creme se aplica com toques leves).', 'Câmara de bronzeamento.', 'Suplemento de lisina por conta própria: em doses abaixo de 1 g por dia não mostrou efeito, e doses altas pedem orientação.'],
+    alert: 'Procure atendimento se a ferida não começar a cicatrizar em 10 dias, for muito grande ou dolorida, ou se você tem imunidade baixa ou diabetes. Crises frequentes têm tratamento.',
+    sources: [S.nhsHerpes, S.cochraneHerpes, S.lisina],
+  },
+  {
+    id: 'cond-candidiase',
+    label: 'candidíase',
+    key: 'candidiase',
+    aliases: ['candidiase', 'candida', 'coceira intima', 'monilia'],
+    kind: 'crises',
+    description: 'Crescimento excessivo de um fungo que já vive no corpo. Antibióticos, diabetes sem controle, gravidez e imunidade baixa aumentam o risco. As diretrizes não indicam uma "dieta anticândida": o que mais pesa é o controle da glicose e o tratamento certo.',
+    rules: [
+      { id: 'ca-acucar', effect: 'moderar', label: 'Doces e bebidas açucaradas', tags: ['doce', 'bebida-acucarada'], alertTerms: [...REFRI, ...DOCES], maxDaysPerWeek: 2, why: 'Glicose alta favorece a candidíase em quem tem diabetes. Para as outras pessoas, a relação com açúcar é só opinião de alguns especialistas.', advice: 'Reduza por saúde geral e veja nos Insights se faz diferença para você.', evidence: 'limitada', source: S.dgggCandida.label },
+      { id: 'ca-variada', effect: 'preferir', label: 'Comida de verdade com fibras', tags: ['verdura', 'fruta', 'leguminosa', 'integral'], why: 'Ajuda no controle da glicose e na saúde geral. Não substitui o antifúngico.', advice: 'Monte o prato com metade de verduras e legumes.', evidence: 'geral', source: S.guia.label },
+    ],
+    habitsDo: ['Usar calcinha ou cueca de algodão.', 'Lavar só com água ou produto suave, sem perfume, e secar bem.', 'Manter a glicose controlada, se tem diabetes.', 'Perguntar ao médico sobre os remédios em uso: antibióticos e alguns remédios para diabetes podem favorecer crises.'],
+    habitsAvoid: ['Roupa íntima apertada.', 'Ducha e desodorante íntimo.', 'Repetir antifúngico por conta própria. Probióticos ainda não têm evidência suficiente como tratamento.'],
+    alert: 'Procure atendimento na primeira vez, na gravidez, se tem diabetes ou imunidade baixa, se não melhorar com o tratamento ou se voltar 3 vezes ou mais em um ano.',
+    sources: [S.cdcCandida, S.dgggCandida, S.nhsCandida],
+  },
+  {
+    id: 'cond-psoriase',
+    label: 'psoríase',
+    key: 'psoriase',
+    aliases: ['psoriase', 'placas na pele', 'descamacao na pele', 'pele descamando'],
+    kind: 'crises',
+    description: 'Doença inflamatória da pele, não contagiosa, que melhora e piora em fases. O que tem mais apoio científico é perder peso quando há sobrepeso, evitar álcool e cigarro e manter a pele hidratada, junto com o tratamento médico.',
+    rules: [
+      { id: 'ps-alcool', effect: 'evitar', label: 'Bebida alcoólica', tags: ['alcool'], alertTerms: ALCOOL, why: 'É um gatilho conhecido e pode ser perigosa com alguns remédios, como o metotrexato.', advice: 'O melhor é não beber. Conte ao dermatologista se você bebe.', evidence: 'boa', source: S.aad.label },
+      { id: 'ps-ultra', effect: 'moderar', label: 'Doces, frituras e ultraprocessados', tags: ['ultraprocessado', 'doce', 'bebida-acucarada', 'fritura'], alertTerms: [...REFRI, 'fritura', 'salgadinho', 'fast food'], maxDaysPerWeek: 2, why: 'Dificultam o controle do peso, e perder peso é a recomendação alimentar mais forte para quem tem psoríase e sobrepeso.', advice: 'Deixe para ocasiões e baseie as refeições em comida de verdade.', evidence: 'geral', source: `${S.npf.label}; ${S.guia.label}` },
+      { id: 'ps-padrao', effect: 'preferir', label: 'Verduras, frutas, feijões, integrais e peixes', tags: ['verdura', 'fruta', 'leguminosa', 'integral', 'peixe'], why: 'Alguns padrões alimentares podem ajudar, mas os estudos ainda são de baixa qualidade.', advice: 'Use como base das refeições, sem esperar que substitua o tratamento.', evidence: 'limitada', source: S.npf.label },
+    ],
+    habitsDo: ['Passar hidratante sem perfume logo depois do banho.', 'Banhos de até 10 minutos, com água morna.', 'Usar protetor solar FPS 30 ou mais: queimadura de sol piora.', 'Ter uma prática para o estresse (respiração, ioga, meditação).', 'Tratar infecções e machucados logo.', 'Se tem sobrepeso, emagrecer com orientação.'],
+    habitsAvoid: ['Fumar.', 'Coçar ou arrancar as placas.', 'Parar remédio por conta própria.', 'Cortar glúten sem exame: só há indicação quando o teste de sensibilidade dá positivo.', 'Chegar perto de chama com hidratante oleoso na pele ou na roupa: pega fogo com mais facilidade.'],
+    alert: 'Procure atendimento se tiver dor, rigidez ou inchaço nas articulações que vai e volta. Vá à emergência se a pele ficar vermelha rapidamente com bolinhas de pus, ainda mais com febre.',
+    sources: [S.npf, S.aad, S.nhsPso],
+  },
+  {
+    id: 'cond-hipertensao',
+    label: 'pressão alta',
+    key: 'pressao alta',
+    aliases: ['pressao alta', 'hipertensao', 'hipertenso', 'hipertensa'],
+    kind: 'continua',
+    description: 'A pressão dentro das artérias fica elevada, quase sempre sem sintomas. Menos sal, mais vegetais, movimento e controle do peso ajudam a baixar.',
+    rules: [
+      { id: 'ha-sodio', effect: 'evitar', label: 'Alto em sódio', tags: ['embutido'], alertTerms: [...EMBUTIDOS, 'miojo', 'macarrao instantaneo', 'salgadinho', 'caldo em cubo', 'shoyu'], nutrient: { key: 'sodio', op: '>=', value: 600 }, why: 'O limite é de 2 g de sódio por dia (5 g de sal, uma colher de chá), e estes alimentos têm muito em pouca quantidade.', advice: 'Tempere com alho, cebola, ervas e limão. Prefira versões frescas às enlatadas e embutidas.', evidence: 'boa', source: `${S.has.label}; ${S.anvisa.label}` },
+      { id: 'ha-alcool', effect: 'moderar', label: 'Bebida alcoólica', tags: ['alcool'], alertTerms: ALCOOL, why: 'Aumenta a pressão, principalmente com várias doses.', advice: 'No máximo 1 dose por dia para mulheres e 2 para homens, com dias sem álcool. Menos é melhor.', evidence: 'boa', source: S.hasLeigo.label },
+      { id: 'ha-saturada', effect: 'moderar', label: 'Ultraprocessados e gordura saturada', tags: ['ultraprocessado'], nutrient: { key: 'saturada', op: '>=', value: 6 }, why: 'A dieta recomendada para a pressão (DASH) reduz os dois.', advice: 'Prefira carnes magras, peixe e laticínios com pouca gordura.', evidence: 'boa', source: S.has.label },
+      { id: 'ha-dash', effect: 'preferir', label: 'Frutas, verduras, feijões e integrais', tags: ['fruta', 'verdura', 'leguminosa', 'integral'], why: 'São a base da dieta DASH e têm potássio, que ajuda a baixar a pressão.', advice: 'Inclua em todas as refeições. Quem tem doença renal deve perguntar ao médico sobre o potássio.', evidence: 'boa', source: S.has.label },
+    ],
+    habitsDo: ['Fazer pelo menos 150 minutos de atividade moderada por semana, com força 2 vezes por semana.', 'Medir a pressão com regularidade e anotar.', 'Seguir o tratamento combinado com o médico.'],
+    habitsAvoid: ['Fumar.', 'Trocar o sal comum por sal rosa ou marinho achando que tem menos sódio: a quantidade é parecida.', 'Deixar o saleiro na mesa.'],
+    alert: 'Crise de pressão, dor no peito súbita ou suspeita de infarto ou AVC são emergência: ligue 192 (SAMU).',
+    sources: [S.has, S.hasLeigo, S.samu],
+  },
+  {
+    id: 'cond-colesterol',
+    label: 'colesterol alto',
+    key: 'colesterol alto',
+    aliases: ['colesterol alto', 'colesterol', 'dislipidemia', 'triglicerideos', 'triglicerides'],
+    kind: 'continua',
+    description: 'Gorduras em excesso no sangue aumentam o risco de infarto e AVC. A alimentação ajuda, e em muitos casos o remédio também é necessário.',
+    rules: [
+      { id: 'co-saturada', effect: 'evitar', label: 'Alto em gordura saturada ou trans', tags: ['embutido'], alertTerms: [...EMBUTIDOS, 'margarina', 'picanha', 'torresmo'], foodTerms: ['margarina com oleo hidrogenado'], nutrient: { key: 'saturada', op: '>=', value: 6 }, why: 'A diretriz pede menos de 7% das calorias em gordura saturada e nada de gordura trans.', advice: 'Troque por peixe, frango sem pele, cortes magros e azeite em pequena quantidade.', evidence: 'boa', source: `${S.dislip.label}; ${S.anvisa.label}` },
+      { id: 'co-acucar', effect: 'moderar', label: 'Açúcar e refinados', tags: ['doce', 'bebida-acucarada', 'refinado'], alertTerms: REFRI, maxDaysPerWeek: 2, why: 'A diretriz recomenda reduzir açúcares adicionados e carboidratos refinados.', advice: 'Prefira fruta e cereais integrais.', evidence: 'boa', source: S.dislip.label },
+      { id: 'co-alcool', effect: 'evitar', label: 'Bebida alcoólica', tags: ['alcool'], alertTerms: ALCOOL, why: 'A diretriz não recomenda álcool para prevenir ou tratar a aterosclerose.', advice: 'Se já não bebe, não comece. Se bebe, reduza ao mínimo.', evidence: 'boa', source: S.dislip.label },
+      { id: 'co-fibras', effect: 'preferir', label: 'Fibras, feijões e gorduras boas', tags: ['leguminosa', 'verdura', 'fruta', 'integral', 'peixe'], foodTerms: ['azeite de oliva', 'abacate', 'oleo de canola', 'oleo de soja'], why: 'A meta é de 25 g de fibras por dia, com gorduras insaturadas no lugar das saturadas.', advice: 'Aveia, feijão e fruta com casca são formas simples de chegar lá.', evidence: 'boa', source: S.dislip.label },
+    ],
+    habitsDo: ['Fazer pelo menos 150 minutos de atividade moderada por semana.', 'Fazer os exames no prazo combinado com o médico.'],
+    habitsAvoid: ['Fumar.', 'Parar o remédio quando o exame melhora, sem falar com o médico.'],
+    alert: 'Dor no peito súbita ou suspeita de infarto ou AVC são emergência: ligue 192 (SAMU).',
+    sources: [S.dislip, S.samu],
+  },
+  {
+    id: 'cond-azia',
+    label: 'azia',
+    key: 'azia',
+    aliases: ['azia', 'queimacao', 'refluxo'],
+    kind: 'crises',
+    description: 'Azia e refluxo: o conteúdo do estômago volta e queima. Os alimentos que provocam mudam de pessoa para pessoa, então vale testar um de cada vez.',
+    rules: [
+      { id: 'az-gatilhos', effect: 'moderar', label: 'Gatilhos comuns: café, chocolate, álcool, ácidos e pimenta', tags: ['cafeina', 'chocolate', 'alcool', 'acido', 'picante'], alertTerms: ['hortela', 'pimenta'], why: 'Costumam estar ligados à azia, mas cada pessoa reage de um jeito.', advice: 'Anote o que comeu antes da azia e corte só o que se repetir.', evidence: 'boa', source: S.gerd.label, noAlert: true },
+      { id: 'az-gordura', effect: 'moderar', label: 'Muito gordurosos', tags: ['fritura'], alertTerms: ['fritura', 'pastel', 'coxinha'], nutrient: { key: 'gordura', op: '>=', value: 20 }, why: 'Alimentos com muita gordura estão entre os gatilhos mais citados.', advice: 'Prefira assado, cozido ou grelhado, em porções menores.', evidence: 'boa', source: S.gerd.label },
+    ],
+    habitsDo: ['Jantar pelo menos 3 horas antes de deitar.', 'Se tem sobrepeso, emagrecer pode reduzir os sintomas.', 'Registrar a azia no check diário para achar seus gatilhos.'],
+    habitsAvoid: ['Deitar logo depois de comer.', 'Cortar muitos alimentos de uma vez, sem saber qual provoca.'],
+    alert: 'Procure atendimento se não melhorar com mudanças de hábito ou se houver dor ou dificuldade para engolir, vômitos que não passam, sangue no vômito ou nas fezes, falta de apetite ou perda de peso sem motivo. Dor no peito súbita é emergência: ligue 192.',
+    sources: [S.gerd, S.gerdSint, S.samu],
+  },
+  {
+    id: 'cond-intestino-preso',
+    label: 'intestino preso',
+    key: 'intestino preso',
+    aliases: ['intestino preso', 'prisao de ventre'],
+    kind: 'crises',
+    description: 'Evacuar pouco ou com esforço. Fibras, líquidos e movimento costumam ajudar.',
+    rules: [
+      { id: 'ip-fibras', effect: 'preferir', label: 'Ricos em fibras', tags: ['leguminosa', 'integral', 'fruta', 'verdura', 'oleaginosa'], nutrient: { key: 'fibra', op: '>=', value: 5 }, why: 'Adultos precisam de 22 a 34 g de fibras por dia.', advice: 'Aumente aos poucos e beba mais água junto.', evidence: 'boa', source: S.consti.label },
+      { id: 'ip-pobres', effect: 'moderar', label: 'Pobres em fibras e ultraprocessados', tags: ['ultraprocessado', 'embutido'], alertTerms: ['fast food', 'salgadinho', ...EMBUTIDOS], maxDaysPerWeek: 2, why: 'Ocupam o lugar das fibras no prato.', advice: 'Troque por comida de verdade com legumes e feijão.', evidence: 'boa', source: S.consti.label },
+    ],
+    habitsDo: ['Beber água ao longo do dia.', 'Aumentar as fibras devagar, para não dar gases.', 'Tentar ir ao banheiro no mesmo horário, 15 a 45 minutos depois do café da manhã, e não segurar a vontade.', 'Movimentar-se todos os dias.'],
+    habitsAvoid: ['Usar laxante com frequência sem orientação.'],
+    alert: 'Procure atendimento logo se houver sangramento, dor constante na barriga, vômito, febre, dificuldade para soltar gases ou perda de peso sem motivo, ou se não melhorar com os cuidados.',
+    sources: [S.consti, S.constiSint],
+  },
+  {
+    id: 'cond-celiaca',
+    label: 'doença celíaca',
+    key: 'doenca celiaca',
+    aliases: ['doenca celiaca', 'celiaco', 'celiaca', 'intolerancia a gluten'],
+    kind: 'continua',
+    description: 'O glúten faz o corpo atacar o próprio intestino. O tratamento é retirar o glúten por toda a vida, mesmo em pequenas quantidades.',
+    rules: [
+      { id: 'ce-gluten', effect: 'evitar', label: 'Com glúten: não consumir', tags: ['gluten'], alertTerms: ['pao', 'macarrao', 'bolo', 'biscoito', 'cerveja', 'pizza', 'aveia', 'trigo', 'torrada', 'pastel', 'coxinha'], why: 'Trigo, centeio, cevada e aveia contêm glúten ou costumam ter contato com ele.', advice: 'Não consuma, a não ser que a embalagem diga "não contém glúten".', evidence: 'boa', source: S.celiaca.label },
+      { id: 'ce-rotulo', effect: 'moderar', label: 'Industrializados: confira o rótulo', tags: ['ultraprocessado', 'embutido'], why: 'Produtos industrializados e aditivos podem levar glúten.', advice: 'Só use com "não contém glúten" na embalagem.', evidence: 'boa', source: S.celiaca.label, noAlert: true },
+      { id: 'ce-livres', effect: 'preferir', label: 'Naturalmente sem glúten', tags: ['leguminosa', 'verdura', 'fruta', 'peixe'], foodTerms: ['arroz', 'fuba', 'amido', 'mandioca', 'polvilho', 'batata', 'tapioca', 'milho'], why: 'Arroz, milho, mandioca e batata substituem o trigo.', advice: 'Cuidado com a contaminação: prepare separado do que tem glúten.', evidence: 'boa', source: `${S.celiaca.label}; ${S.celiacaNiddk.label}` },
+    ],
+    habitsDo: ['Ler o rótulo sempre, inclusive de remédios.', 'Guardar e preparar os alimentos sem glúten separados dos que têm glúten.', 'Fazer acompanhamento com médico e nutricionista.'],
+    habitsAvoid: ['Tirar o glúten antes de fazer os exames: pode atrapalhar o diagnóstico.'],
+    alert: 'Se os sintomas continuarem mesmo sem glúten, volte ao médico ou nutricionista que acompanha você.',
+    sources: [S.celiaca, S.celiacaNiddk],
+  },
+  {
+    id: 'cond-lactose',
+    label: 'intolerância à lactose',
+    key: 'intolerancia a lactose',
+    aliases: ['intolerancia a lactose', 'intolerante a lactose', 'lactose'],
+    kind: 'crises',
+    description: 'O corpo digere mal o açúcar do leite. Muita gente tolera pequenas quantidades (cerca de 12 g de lactose, uma xícara de leite). É diferente de alergia à proteína do leite, que exige retirar tudo.',
+    rules: [
+      { id: 'la-leite', effect: 'moderar', label: 'Leite e derivados com lactose', tags: ['lactose'], alertTerms: ['leite', 'sorvete', 'requeijao', 'creme de leite', 'milkshake'], why: 'Podem causar gases, dor e diarreia, conforme a quantidade.', advice: 'Teste porções pequenas junto da refeição, ou use versões sem lactose.', evidence: 'boa', source: S.lactose.label },
+      { id: 'la-calcio', effect: 'preferir', label: 'Cálcio sem lactose', foodTerms: ['sardinha', 'brocolis', 'couve', 'laranja', 'amendoa', 'castanha-do-brasil', 'feijao', 'tofu', 'espinafre', 'rucula', 'agriao', 'parmesao'], why: 'Ajudam a repor o cálcio de quem reduz o leite.', advice: 'Inclua uma destas opções todos os dias.', evidence: 'boa', source: S.lactose.label },
+    ],
+    habitsDo: ['Descobrir sua quantidade tolerada, aumentando aos poucos.', 'Preferir iogurte e queijos duros, que têm menos lactose.', 'Garantir cálcio e vitamina D.'],
+    habitsAvoid: ['Cortar todo laticínio sem repor o cálcio.'],
+    alert: 'Se suspeita de alergia ao leite (e não de intolerância), não teste porções em casa: procure um médico.',
+    sources: [S.lactose],
+  },
+];

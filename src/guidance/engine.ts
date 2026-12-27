@@ -34,6 +34,10 @@ function metricValue(entry: Entry, name: NonNullable<Guideline['trigger']['metri
   return undefined;
 }
 
+/** Tira expressões que contêm uma palavra de gatilho sem ser o alimento: "batata doce" não é doce, "pão sem glúten" não é pão comum. */
+export const stripLookalikes = (text: string) =>
+  text.replace(/(batata|erva|agua)[ -]doce|leite de (coco|soja|amendoas?|aveia|arroz)|pao de queijo|\w+ (sem (gluten|lactose|acucar)|zero|diet)(?![a-z])/g, ' ');
+
 /** Diz se UM registro bate com o gatilho da referência (sem olhar frequência nem objetivos). */
 export function matchesTrigger(g: Guideline, entry: Entry): boolean {
   const t = g.trigger;
@@ -41,7 +45,7 @@ export function matchesTrigger(g: Guideline, entry: Entry): boolean {
   if (t.afterHour !== undefined && new Date(entry.createdAt).getHours() < t.afterHour) return false;
   if (t.missingFactors?.some((f) => entry.factors.includes(f))) return false;
 
-  const text = normalize(entry.transcript);
+  const text = stripLookalikes(normalize(entry.transcript));
   const byFactor = t.factors?.some((f) => entry.factors.includes(f)) ?? false;
   const byTerm =
     t.terms?.some((raw) => {

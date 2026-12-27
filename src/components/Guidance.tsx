@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, dayKey, setSetting } from '../db/db';
 import { guidanceFor } from '../guidance/engine';
+import { asConditions, conditionGuidelines } from '../health/engine';
+import { myConditions } from '../db/conditions';
 
 /**
  * Cartões de orientação na tela Hoje. Aparecem quando um registro do dia
@@ -11,14 +13,22 @@ export default function Guidance({ onOpenGuide }: { onOpenGuide: () => void }) {
   const today = dayKey();
   const data = useLiveQuery(async () => {
     const since = dayKey(Date.now() - 7 * 86_400_000);
-    const [recent, guidelines, goals, conditions, dismissed] = await Promise.all([
+    const [recent, guidelines, goals, conditions, dismissed, mine] = await Promise.all([
       db.entries.where('day').aboveOrEqual(since).toArray(),
       db.guidelines.toArray(),
       db.goals.toArray(),
       db.conditions.toArray(),
       db.settings.get('guidanceDismissed'),
+      myConditions(),
     ]);
-    return { recent, guidelines, goals, conditions, dismissed: (dismissed?.value as Record<string, string>) ?? {} };
+    return {
+      recent,
+      // Referências da aba Guia + contraindicações das condições marcadas na aba Saúde.
+      guidelines: [...conditionGuidelines(mine), ...guidelines],
+      goals,
+      conditions: [...asConditions(mine), ...conditions],
+      dismissed: (dismissed?.value as Record<string, string>) ?? {},
+    };
   }, []);
   if (!data) return null;
 

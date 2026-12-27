@@ -16,7 +16,10 @@ export default function DataLocation() {
           chamado IndexedDB (<code>saude</code>).
         </li>
         <li>
-          <strong>Não existe servidor nem nuvem:</strong> nada é enviado para a internet. O áudio nunca é gravado; só o texto transcrito vira registro.
+          <strong>Não existe servidor nem nuvem:</strong> seus registros nunca são enviados para a internet. O áudio nunca é gravado; só o texto transcrito vira registro.
+        </li>
+        <li>
+          A consulta de produtos por código de barras vem <strong>desligada</strong>. Se você ligar (Saúde &gt; Recursos), só o número do código é enviado.
         </li>
         <li>Outro navegador ou outro celular não enxerga os mesmos dados.</li>
         <li>

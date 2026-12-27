@@ -148,3 +148,130 @@ export interface Profile {
   quadrilCm?: number;
   atualizadoEm?: number;
 }
+
+/* ------------------------------------------------------------------ */
+/* Alimentos, condições de saúde e plano                              */
+/* ------------------------------------------------------------------ */
+
+/** Nutrientes guardados por 100 g. Ausente = a fonte não informa (não é zero). */
+export type NutrientKey =
+  | 'kcal' | 'proteina' | 'carbo' | 'gordura' | 'saturada' | 'trans' | 'fibra' | 'acucar' | 'colesterol'
+  | 'sodio' | 'potassio' | 'calcio' | 'ferro' | 'magnesio' | 'zinco' | 'vitC';
+
+export type FoodGroup =
+  | 'cereais' | 'verduras' | 'frutas' | 'gorduras' | 'pescados' | 'carnes' | 'leites' | 'bebidas'
+  | 'ovos' | 'acucarados' | 'miscelanea' | 'industrializados' | 'preparados' | 'leguminosas' | 'nozes';
+
+/** Características usadas pelas regras das condições (calculadas em src/foods/classify.ts). */
+export type FoodTag =
+  | 'alcool' | 'bebida-acucarada' | 'doce' | 'chocolate' | 'ultraprocessado' | 'embutido' | 'fritura' | 'carne-vermelha' | 'ave'
+  | 'peixe' | 'peixe-gordo' | 'laticinio' | 'lactose' | 'gluten' | 'leguminosa' | 'oleaginosa' | 'integral' | 'refinado' | 'fruta'
+  | 'suco' | 'verdura' | 'tuberculo' | 'cafeina' | 'picante' | 'acido' | 'gordura-vegetal' | 'ingrediente';
+
+export interface Measure {
+  label: string;
+  grams: number;
+}
+
+export interface Food {
+  id: string;
+  name: string;
+  /** Nome sem acento e em minúsculas (busca). */
+  key: string;
+  /** Outros nomes, já normalizados (ex.: aipim, macaxeira). */
+  aliases: string[];
+  group: FoodGroup;
+  tags: FoodTag[];
+  /** Valores por 100 g (ou 100 ml, em bebidas de rótulo). */
+  nutrients: Partial<Record<NutrientKey, number>>;
+  measures: Measure[];
+  source: string;
+  /** Textos escritos pela pessoa; vazios = o app mostra o texto do grupo e o que os números indicam. */
+  description?: string;
+  benefits?: string;
+  restrictions?: string;
+  howToUse?: string;
+  barcode?: string;
+  origin: 'base' | 'usuario' | 'online';
+  /** Alimento de base alterado pela pessoa: atualizações do app não o sobrescrevem. */
+  edited?: boolean;
+  /** Alimento de base "apagado": fica oculto e dá para restaurar. */
+  hidden?: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Resposta original de uma API, guardada como veio (o "L" antes do "T" do ELT). */
+export interface RawImport {
+  id: string; // `${source}:${código}`
+  source: 'openfoodfacts';
+  fetchedAt: number;
+  payload: unknown;
+}
+
+export type RuleEffect = 'evitar' | 'moderar' | 'preferir';
+
+/** Força da evidência: 'boa' = diretriz ou entidade médica; 'limitada' = estudos fracos ou opinião; 'geral' = alimentação saudável em geral; 'pessoal' = cadastrada pela pessoa. */
+export type Evidence = 'boa' | 'limitada' | 'geral' | 'pessoal';
+
+/** Indicação ou contraindicação alimentar de uma condição. Vale para o alimento que bater em QUALQUER critério. */
+export interface FoodRule {
+  id: string;
+  effect: RuleEffect;
+  label: string;
+  tags?: FoodTag[];
+  /** Palavras do nome do alimento no catálogo (sem acento): "arroz integral" acha "Arroz, integral, cozido". */
+  foodTerms?: string[];
+  /** Palavras que, ditas ou escritas num registro, geram um aviso na tela Hoje. */
+  alertTerms?: string[];
+  nutrient?: { key: NutrientKey; op: '>=' | '<='; value: number };
+  why: string;
+  advice: string;
+  evidence: Evidence;
+  source?: string;
+  /** Avisa na tela Hoje só quando aparecer em mais de N dias na semana. Ausente = avisa sempre. */
+  maxDaysPerWeek?: number;
+  /** Não gera aviso a partir dos registros (só classifica os alimentos). */
+  noAlert?: boolean;
+}
+
+/** Condição de saúde do catálogo, com regras de alimentação e hábitos. */
+export interface HealthCondition {
+  id: string;
+  label: string;
+  key: string;
+  aliases: string[];
+  /** 'crises' vai para o check diário (teve hoje?); 'continua' não precisa. */
+  kind: 'crises' | 'continua';
+  description: string;
+  rules: FoodRule[];
+  habitsDo: string[];
+  habitsAvoid: string[];
+  /** Quando procurar atendimento. */
+  alert: string;
+  sources: { label: string; url?: string }[];
+  /** A pessoa marcou que tem esta condição. */
+  mine: boolean;
+  origin: 'base' | 'usuario';
+  edited?: boolean;
+  hidden?: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Respostas do plano de emagrecimento (settings 'plano'). */
+export interface PlanSettings {
+  atividade: 'sedentario' | 'leve' | 'moderado' | 'intenso';
+  diasTreino: number;
+  acorda: string; // HH:MM
+  dorme: string; // HH:MM
+  metaKg?: number;
+  /** Situações em que o app não calcula corte de calorias. */
+  gestante?: boolean;
+  transtornoAlimentar?: boolean;
+  doencaRenal?: boolean;
+  /** Usa insulina ou remédio que pode causar hipoglicemia. */
+  hipoglicemiante?: boolean;
+  /** Não come carne nem peixe. */
+  vegetariano?: boolean;
+}
